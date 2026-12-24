@@ -1,176 +1,62 @@
-# Auto-Glass 项目说明
+# Auto-Glass · 眼轴变化建模与视觉交互原型
 
-## 项目简介
+Auto-Glass 探索智能眼镜场景下的三个问题，包括如何表示不同年龄组的眼轴长度日内变化，如何分析模型对环境和行为特征的依赖，以及如何把回归输出叠加到视频画面上。
 
-Auto-Glass 是一个专注于眼部健康监测与预测的智能系统，主要通过机器学习和计算机视觉技术，分析和预测不同年龄段人群的眼轴长度变化，以及其他眼部相关指标。该项目旨在帮助用户了解影响眼部健康的因素，及时发现潜在的视力问题。
+**项目使用模拟数据。** 当前结果仅用于验证建模和交互流程。屏幕上的预测值无法替代眼部测量，不能用于诊断、筛查或制定干预方案。
 
-## 项目结构
+## 三条实验路线
 
-```
-Auto_Glass/
-├── axiallength1/         # 眼轴长度预测模块
-│   ├── aldataop.py       # 数据操作相关功能
-│   ├── function.py       # 预测函数和模型训练
-│   ├── nerturalstudy.py  # 神经网络研究
-│   └── simulated_data.csv # 模拟数据集
-├── facialdetect3/        # 面部检测与实时预测模块
-│   ├── demo_detect_and_predict.py # 演示检测和预测功能
-│   ├── facedetect.py     # 面部检测和实时预测实现
-│   ├── model.py          # 模型定义
-│   ├── processdata.py    # 数据处理
-│   ├── traindata.py      # 训练数据生成
-│   ├── word.py           # 文字处理相关功能
-│   ├── yolov8n.pt        # YOLOv8模型权重文件
-│   └── 算法技术.pptx      # 算法技术介绍PPT
-├── factors2/             # 影响因素分析模块
-│   ├── dataintegrate.py  # 数据整合功能
-│   ├── integrated_eye_data.csv # 整合后的眼部数据集
-│   ├── process.py        # 数据处理
-│   └── svmmodel.py       # SVM模型分析
-└── imgs/                 # 图片存储目录
-    ├── Infant_(0-1_yr).png       # 0-1岁年龄组眼轴长度变化图
-    ├── Preschool_(6-7_yrs).png   # 6-7岁年龄组眼轴长度变化图
-    ├── School-aged_(8-12_yrs).png # 8-12岁年龄组眼轴长度变化图
-    ├── Teenager_(13-15_yrs).png  # 13-15岁年龄组眼轴长度变化图
-    ├── Teenager_(16-18_yrs).png  # 16-18岁年龄组眼轴长度变化图
-    └── Toddler_(2-5_yrs).png     # 2-5岁年龄组眼轴长度变化图
+| 入口 | 输入与方法 | 输出 |
+| --- | --- | --- |
+| [日内变化](axiallength1/function.py) | 编码年龄组并按小时提取时间特征，用随机森林回归 | 眼轴长度（AL）预测、分年龄组曲线和交互查询 |
+| [影响因素分析](factors2/svmmodel.py) | 从模拟表格构建四个特征，用 RBF 核支持向量回归（SVR）拟合眼轴变化量 | MAE、R² 和 SHAP 特征贡献图 |
+| [视频交互原型](facialdetect3/facedetect.py) | OpenCV 视频画面、模拟人脸位置、模拟环境与面部特征、两条 SVR 管线 | 眼轴长度（AL）与晶状体厚度（LT）的叠加显示设计 |
+
+已有的六组示例曲线可在 [imgs/](imgs/) 中浏览。日内模型的目标是眼轴长度，因素模型的目标是相对基线的变化量 `Delta_AL_mm`，比较两个模块时请区分目标变量。
+
+## 快速开始 · 无需摄像头
+
+建议先复现影响因素分析。在独立的 Python 环境中执行以下命令，工作目录保持在仓库根目录。
+
+```bash
+git clone https://github.com/chenwudao/Auto-Glass-Model.git
+cd Auto-Glass-Model
+python -m pip install numpy pandas scikit-learn matplotlib shap
+python factors2/svmmodel.py
 ```
 
-## 主要功能模块
+脚本直接读取仓库中的 [integrated_eye_data.csv](factors2/integrated_eye_data.csv)。它按五行窗口计算瞳孔直径均值，与光照强度、环境评分和认知负荷一起作为模型输入。按年龄组分层切分训练集和测试集后，终端会先打印 MAE 和 R²，再计算 SHAP 图。特征贡献说明模型如何利用模拟输入，不能据此推断因果关系。
 
-### 1. 眼轴长度预测模块 (axiallength1)
+如需了解数据生成方式，可阅读 [dataintegrate.py](factors2/dataintegrate.py)。该脚本还需要 `imbalanced-learn`，会将同名 CSV 写入当前工作目录。阅读和分析随仓数据无需重新生成文件。
 
-该模块主要功能是预测不同年龄组在一天中不同时间段的眼轴长度变化。
+## 其他模块与已知限制
 
-- **核心功能**：
-  - 基于年龄组和时间预测眼轴长度
-  - 生成不同年龄组的眼轴长度日变化图表
-  - 提供用户输入预测界面
+### 年龄组曲线
 
-- **技术实现**：
-  - 使用随机森林回归模型进行预测
-  - 利用LabelEncoder对年龄组进行编码
-  - 生成模拟数据并进行可视化
+[aldataop.py](axiallength1/aldataop.py) 在被导入时生成模拟样本，并向固定的绝对路径写出 CSV。首次运行前，请在本地副本中将末尾的导出目标改成可写的新文件，或跳过这次导出。[function.py](axiallength1/function.py) 直接使用内存中的 `simulated_data`。
 
-- **使用方法**：
-  ```python
-  # 运行预测和可视化
-  python axiallength1/function.py
-  ```
+```bash
+python axiallength1/function.py
+```
 
-### 2. 面部检测与实时预测模块 (facialdetect3)
+脚本会将曲线写到 `imgs/`，同名图片可能被覆盖。按提示输入列出的年龄组和 `HH:MM:SS` 格式的时间即可查询，模型使用其中的小时。神经网络方向的探索见 [nerturalstudy.py](axiallength1/nerturalstudy.py)。
 
-该模块实现了基于面部检测的实时眼轴长度和晶状体厚度预测系统。
+### 视觉演示
 
-- **核心功能**：
-  - 实时面部检测和定位
-  - 提取面部和眼部特征
-  - 预测眼轴长度(AL)和晶状体厚度(LT)
-  - 实时显示预测结果和相关特征
-
-- **技术实现**：
-  - 使用SVR模型进行预测
-  - 模拟YOLO人脸检测
-  - 实时视频流处理
-  - 模拟环境数据和面部特征提取
-
-- **使用方法**：
-  ```python
-  # 运行实时预测系统
-  python facialdetect3/facedetect.py
-  ```
-
-### 3. 影响因素分析模块 (factors2)
-
-该模块分析影响眼轴长度变化的各种因素，并建立预测模型。
-
-- **核心功能**：
-  - 分析光照强度、瞳孔直径、环境评分和认知负荷对眼轴长度的影响
-  - 建立SVR预测模型
-  - 分析特征重要性
-
-- **技术实现**：
-  - 使用SVR模型进行预测
-  - 使用SHAP进行特征重要性分析
-  - 数据标准化和预处理
-
-- **使用方法**：
-  ```python
-  # 运行影响因素分析
-  python factors2/svmmodel.py
-  ```
-
-## 技术栈
-
-- **编程语言**：Python
-- **机器学习库**：scikit-learn, shap
-- **数据处理**：pandas, numpy
-- **可视化**：matplotlib
-- **计算机视觉**：OpenCV, YOLOv8
-- **其他**：随机森林回归, 支持向量回归(SVR)
-
-## 项目亮点
-
-1. **多维度分析**：从年龄、时间、环境、面部特征等多个维度分析眼部健康
-2. **实时预测**：结合计算机视觉技术实现实时眼部指标预测
-3. **可视化展示**：生成直观的眼轴长度变化图表
-4. **特征重要性分析**：使用SHAP分析影响眼轴长度的关键因素
-5. **用户友好**：提供简单的用户输入界面进行预测
-
-## 应用场景
-
-1. **眼部健康监测**：实时监测眼部指标，及时发现异常
-2. **视力保护指导**：根据环境和使用习惯提供视力保护建议
-3. **研究分析**：为眼部健康研究提供数据支持和分析工具
-4. **教育领域**：监测学生用眼情况，预防近视
+- [实时画面](facialdetect3/facedetect.py) 额外依赖 `opencv-python` 和 `seaborn`。视频来自摄像头，检测框、环境读数和眼部特征由模拟函数生成。当前训练保存为 `pipeline_al`、`pipeline_lt`，预测代码却引用了未定义的 `al_predictor_pipeline`、`lt_predictor_pipeline`，需先在本地统一变量名。画面中的 `NaN` 表示预测未完成。
+- [单图示例](facialdetect3/demo_detect_and_predict.py) 额外依赖 `opencv-python` 和 `ultralytics`。从根目录使用时，权重路径应指向 `facialdetect3/yolov8n.pt`。示例用通用目标检测框和模拟特征展示流程，数值来自示例公式。
+- 相关材料见 [技术介绍](facialdetect3/算法技术.pptx) 和 [项目工作总结](facialdetect3/项目工作总结.docx)。
 
 ## 未来发展方向
 
-1. **硬件集成**：与智能眼镜、台灯等硬件设备集成，实现更准确的实时监测
-2. **模型优化**：使用更先进的深度学习模型提高预测精度
-3. **多语言支持**：增加多语言界面，扩大用户群体
-4. **移动应用**：开发移动应用，方便用户随时随地监测眼部健康
-5. **数据分析平台**：建立云端数据分析平台，提供更全面的眼部健康分析服务
+1. 探索与智能眼镜、台灯等硬件的集成，并用独立数据验证实际测量精度。
+2. 比较深度学习与现有回归模型的预测误差。
+3. 增加多语言界面。
+4. 开发移动端演示应用。
+5. 探索云端数据分析与可视化。
 
-## 依赖项
+## 使用说明
 
-项目使用了以下主要Python库：
-
-- pandas
-- numpy
-- scikit-learn
-- matplotlib
-- seaborn
-- opencv-python
-- shap
-- ultralytics (YOLOv8)
-
-## 安装与运行
-
-1. **克隆项目**：
-   ```bash
-   git clone <项目地址>
-   cd Auto_Glass
-   ```
-
-2. **安装依赖**：
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **运行各模块**：
-   - 眼轴长度预测：`python axiallength1/function.py`
-   - 实时面部检测：`python facialdetect3/facedetect.py`
-   - 影响因素分析：`python factors2/svmmodel.py`
-
-## 注意事项
-
-- 本项目使用的是模拟数据，实际应用中需要使用真实数据集进行模型训练和验证
-- 面部检测模块需要摄像头支持，运行时请确保摄像头已连接且未被其他程序占用
-- 部分功能可能需要较高的计算资源，建议在配置较好的设备上运行
-
----
+本项目供研究和学习参考。按项目原有说明，请勿用于商业用途。
 
 **Auto_Glass 项目团队**
-
-*致力于通过人工智能技术，为人们的眼部健康保驾护航*
