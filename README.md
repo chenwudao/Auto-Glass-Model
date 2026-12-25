@@ -1,5 +1,15 @@
 # Auto-Glass · 眼轴变化建模与视觉交互原型
 
+**智能眼镜与混合现实示教 · 算法开发 · 2025.03–05**
+
+在智能眼镜项目中，我设计了利用眯眼程度估计佩戴者与目标之间距离的算法，为混合现实中的三维手势示教提供距离信息。项目形成了一项发明专利成果。
+
+这里公开的是相关的眼部特征模拟与建模原型。[模拟数据生成脚本](facialdetect3/processdata.py) 从设定的阅读距离与疲劳程度生成眼部特征。要从这些特征反推真实距离，还需要独立的标定与验证。完整的测距和 MR 示教系统未在本仓库发布。
+
+For the wider smart-glasses project, I designed a distance estimator based on the wearer’s squint for mixed-reality gesture instruction. This repository demonstrates eye-feature simulation, regression and video overlays. The full ranging and MR system remains unpublished.
+
+## 公开原型
+
 Auto-Glass 探索智能眼镜场景下的三个问题，包括如何表示不同年龄组的眼轴长度日内变化，如何分析模型对环境和行为特征的依赖，以及如何把回归输出叠加到视频画面上。
 
 **项目使用模拟数据。** 当前结果仅用于验证建模和交互流程。屏幕上的预测值无法替代眼部测量，不能用于诊断、筛查或制定干预方案。
